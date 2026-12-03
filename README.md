@@ -114,7 +114,7 @@ DatabaseConnection.getInstance().getConnection();
 
 ## Technologies
 
-- **Langage** : Java 8+
+- **Langage** : Java 21
 - **Outil de Build** : Maven
 - **Base de Données** : MySQL 8.x ou MariaDB 10.x
 - **JDBC** : MySQL Connector/J 8.x
@@ -122,7 +122,7 @@ DatabaseConnection.getInstance().getConnection();
 
 ## Prérequis
 
-- Java JDK 8 ou sup
+- JDK 21
 - Maven 3.6+
 - MySQL 8.x ou MariaDB 10.x
 - Git
@@ -133,7 +133,7 @@ DatabaseConnection.getInstance().getConnection();
 
 ```bash
 git clone https://github.com/john7440/Tp-Bank-Design-Pattern.git
-cd Tp-bank-Design-Pattern
+cd Tp-Bank-Design-Pattern
 ```
 ### 2. Build avec Maven
 
@@ -148,51 +148,29 @@ mvn clean install
 
 ## Configuration de la Base de Données
 
-### Option 1 : Utiliser un client MySQL
-1. Ouvrir votre client MySQL/MariaDB
-2. Copier et coller le contenu de `tpbank_database.sql` qui se trouve dans docs/sql
-3. Executer le script
-
-### Option 2 : Ligne de commande
+Importer [`docs/sql/tpbank_database.sql`](docs/sql/tpbank_database.sql) avec un compte habilité à créer la base et ses tables, par exemple depuis Bash :
 
 ```bash
-# Pour MySQL
-mysql -u root -p < docs/sql/tpbank_database.sql
-
-# Pour MariaDB
-mariadb -u root -p < docs/sql/tpbank_database.sql
+mysql -u administrateur_local -p < docs/sql/tpbank_database.sql
 ```
-**Note** : Le script va :
-- créer la base de données `tpbank`
-- ceéer un utilisateur dédié `tpbank_user` avec le mot de passe `TpBank2026!`
-- créer toutes les tables avec les contraintes
-- insérer des données de test
+
+Remplacer `administrateur_local` par son compte d’administration et, avec MariaDB, utiliser la commande `mariadb`. Le script crée `tpbank` et les tables manquantes, sans supprimer ni modifier les tables existantes. Il ne crée ni compte MySQL ni données de démonstration. Ce n’est pas une migration d’une base existante.
+
+Configurer séparément un compte applicatif avec les droits nécessaires sur `tpbank` : lecture de `clients`, `accounts` et `operations`, mise à jour de `accounts` et insertion dans `operations`. Pour essayer les menus, préparer des clients et comptes fictifs dans une base de développement.
 
 ## Configuration
 
-### Connexion à la Base de Données
+Renseigner ces variables dans l’environnement qui lance Java, par exemple dans la configuration d’exécution d’IntelliJ :
 
-Modifier `DatabaseConnection.java` si nécessaire :
+| Variable | Valeur |
+| --- | --- |
+| `TPBANK_DB_URL` | URL JDBC, par exemple `jdbc:mysql://localhost:3306/tpbank`, sans identifiants dans l’URL |
+| `TPBANK_DB_USER` | Nom du compte applicatif |
+| `TPBANK_DB_PASSWORD` | Mot de passe du compte applicatif, défini localement |
 
-```java
-private static final String URL = "jdbc:mysql://localhost:3306/tpbank";
-private static final String USER = "tpbank_user";
-private static final String PASSWORD = "TpBank2026!";
-```
+L’application refuse de démarrer si une valeur est absente ou vide. Ne pas mettre les identifiants dans le code ou les commiter. Si les anciens identifiants d’exemple ont déjà été utilisés, les remplacer dans la base avant de réutiliser ce compte.
 
-### Dépendances Maven
-
-Ajouter dans votre `pom.xml` :
-
-```xml
-<dependencies>
-    <dependency>
-        <groupId>mysql</groupId>
-        <artifactId>mysql-connector-java</artifactId>
-        <version>8.0.33</version>
-    </dependency>
-</dependencies>
-```
+MySQL Connector/J 8.3.0 est déjà déclaré dans `pom.xml`.
 
 ## Utilisation
 

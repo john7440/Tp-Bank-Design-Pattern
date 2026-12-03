@@ -7,50 +7,80 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 
 public class DatabaseConnection {
-    private static  DatabaseConnection instance;
+    private static DatabaseConnection instance;
+
+    private final String url;
+    private final String user;
+    private final String password;
     private Connection connection;
 
-    private static final String URL = "jdbc:mysql://localhost:3306/tpbank";
-    private static final String USER = "tpbank_user";
-    private static final String PASSWORD = "TpBank2026!";
+    private DatabaseConnection() {
+        url = requireEnvironmentVariable("TPBANK_DB_URL");
+        user = requireEnvironmentVariable("TPBANK_DB_USER");
+        password = requireEnvironmentVariable("TPBANK_DB_PASSWORD");
 
-    private DatabaseConnection(){
-        try{
+        try {
             Class.forName("com.mysql.cj.jdbc.Driver");
-            this.connection = DriverManager.getConnection(URL,USER,PASSWORD);
-            System.out.println("Connected");
         } catch (ClassNotFoundException e) {
-            throw  new DatabaseConnectionException("Mysql driver not found",e);
-        } catch (SQLException e) {
-            throw new DatabaseConnectionException("Connection failed",e);
+            throw new DatabaseConnectionException("MySQL driver not found", e);
         }
+
+        connection = openConnection();
+        System.out.println("Connected");
     }
 
-    public static synchronized DatabaseConnection getInstance(){
-        if(instance == null){
+    /**
+     * Returns the connection manager configured from the process environment.
+     *
+     * @return the shared database connection manager
+     */
+    public static synchronized DatabaseConnection getInstance() {
+        if (instance == null) {
             instance = new DatabaseConnection();
         }
         return instance;
     }
 
-    public Connection getConnection(){
-        try{
-            if (connection == null || connection.isClosed()){
-                connection = DriverManager.getConnection(URL,USER,PASSWORD);
+    /**
+     * Returns the active connection, reopening it with the same configuration if closed.
+     *
+     * @return an open database connection
+     */
+    public Connection getConnection() {
+        try {
+            if (connection == null || connection.isClosed()) {
+                connection = openConnection();
             }
-        } catch (SQLException e){
-            throw new DatabaseConnectionException("Connection failed",e);
+            return connection;
+        } catch (SQLException e) {
+            throw new DatabaseConnectionException("Connection failed", e);
         }
-        return connection;
     }
 
-    public void closeConnection(){
+    /** Closes the connection if it is open. */
+    public void closeConnection() {
         try {
-            if (connection != null && !connection.isClosed()){
+            if (connection != null && !connection.isClosed()) {
                 connection.close();
             }
         } catch (SQLException e) {
-            throw new DatabaseConnectionException("Error closing connection!",e);
+            throw new DatabaseConnectionException("Error closing connection", e);
         }
+    }
+
+    private Connection openConnection() {
+        try {
+            return DriverManager.getConnection(url, user, password);
+        } catch (SQLException e) {
+            throw new DatabaseConnectionException("Connection failed", e);
+        }
+    }
+
+    private static String requireEnvironmentVariable(String name) {
+        String value = System.getenv(name);
+        if (value == null || value.isBlank()) {
+            throw new DatabaseConnectionException("Missing or blank environment variable: " + name);
+        }
+        return value;
     }
 }
